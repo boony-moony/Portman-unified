@@ -1,0 +1,28 @@
+[Unit]
+Description=Portman Unified VPS agent
+After=portman-unified-net.service
+Wants=portman-unified-net.service
+[Service]
+Type=simple
+User=portman-unified
+Group=portman-unified
+UMask=0077
+WorkingDirectory=/opt/portman-unified/current
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PORTMAN_SOCKET=/run/portman-unified/net.sock
+Environment=PORTMAN_DATA=/var/lib/portman-unified-web
+ExecStart=/usr/bin/python3 -m shared.server agent serve
+StateDirectory=portman-unified-web
+StateDirectoryMode=0700
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+Restart=on-failure
+RestartSec=3
+[Install]
+WantedBy=multi-user.target

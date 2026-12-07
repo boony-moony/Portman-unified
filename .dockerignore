@@ -1,0 +1,9 @@
+**
+!core/
+!core/*.py
+!agent/
+!agent/*.py
+!shared/
+!shared/*.py
+!shared/static/
+!shared/static/*

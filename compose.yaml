@@ -1,0 +1,64 @@
+name: portman-unified
+x-service: &base
+  image: ${PORTMAN_IMAGE:-portman-unified:review}
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+services:
+  core:
+    <<: *base
+    network_mode: host
+    user: "65532:65532"
+    command: [core, serve]
+    environment:
+      PORTMAN_BIND: ${PORTMAN_BIND:-127.0.0.1}
+      PORTMAN_PORT: ${PORTMAN_PORT:-8780}
+      PORTMAN_ORIGIN: ${PORTMAN_ORIGIN:-}
+    volumes:
+      - core-data:/var/lib/portman
+      - control:/run/portman:ro
+      - inventory:/run/portman-discovery:ro
+    depends_on: [network, discovery]
+  network:
+    <<: *base
+    user: "0:65532"
+    network_mode: host
+    cap_add: [NET_ADMIN, NET_RAW]
+    command: [core, broker]
+    volumes:
+      - network-data:/var/lib/portman-net
+      - control:/run/portman
+      - type: bind
+        source: /run/xtables.lock
+        target: /run/xtables.lock
+        bind:
+          create_host_path: false
+  discovery:
+    <<: *base
+    user: "65532:65532"
+    network_mode: none
+    command: [core, discover]
+    depends_on: [engine-gate]
+    volumes:
+      - inventory:/run/portman-discovery
+      - engine:/run/portman-engine:ro
+  engine-gate:
+    <<: *base
+    user: "0:65532"
+    network_mode: none
+    command: [core, engine-gate]
+    volumes:
+      - engine:/run/portman-engine
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+        read_only: true
+        bind:
+          create_host_path: false
+volumes:
+  core-data:
+  network-data:
+  control:
+  inventory:
+  engine:
