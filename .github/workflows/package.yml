@@ -1,5 +1,7 @@
-name: Build reviewed release
+name: Test and publish Portman
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       publish:
@@ -12,6 +14,7 @@ permissions:
 jobs:
   package:
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - run: python3 -m unittest discover -v
@@ -29,16 +32,42 @@ jobs:
       - name: Select image name
         run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
       - uses: docker/login-action@v3
-        if: inputs.publish
+        if: github.event_name == 'push' || inputs.publish
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+      - id: image
+        uses: docker/build-push-action@v6
         with:
           context: .
           platforms: linux/amd64,linux/arm64
-          push: ${{ inputs.publish }}
-          tags: ${{ env.IMAGE }}:sha-${{ github.sha }}
+          push: ${{ github.event_name == 'push' || inputs.publish }}
+          tags: |
+            ${{ env.IMAGE }}:sha-${{ github.sha }}
+            ${{ env.IMAGE }}:main
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - name: Verify published platforms and prepare TrueNAS YAML
+        if: github.event_name == 'push' || inputs.publish
+        env:
+          DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          set -euo pipefail
+          ref="$IMAGE@$DIGEST"
+          docker buildx imagetools inspect "$ref" --raw > "$RUNNER_TEMP/portman-image.json"
+          jq -e '[.manifests[].platform | select(.os=="linux") | .architecture] | (index("amd64") != null and index("arm64") != null)' "$RUNNER_TEMP/portman-image.json"
+          docker pull --platform linux/amd64 "$ref"
+          docker run --rm --network none --entrypoint python "$ref" -m shared.server --help
+          python3 tools/truenas_yaml.py "$ref" > dist/portman-truenas.yaml
+          docker compose -f dist/portman-truenas.yaml config --quiet
+          echo "Verified image: `$ref`" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' || inputs.publish
+        with:
+          name: portman-truenas
+          path: dist/portman-truenas.yaml

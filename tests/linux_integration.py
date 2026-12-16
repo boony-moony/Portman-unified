@@ -16,7 +16,10 @@ NODES=("vps","nas","client","game")
 
 
 def run(*args,**kwargs):
-    return subprocess.run(args,check=True,text=True,capture_output=True,**kwargs).stdout.strip()
+    result = subprocess.run(args, text=True, capture_output=True, **kwargs)
+    if result.returncode:
+        raise subprocess.CalledProcessError(result.returncode, args, output=result.stdout, stderr=result.stderr)
+    return result.stdout.strip()
 
 
 def inside(node,*args,**kwargs):
@@ -25,15 +28,17 @@ def inside(node,*args,**kwargs):
 
 def wait(fn,timeout=20):
     deadline=time.monotonic()+timeout
+    last_error = None
     while True:
         try:
             result=fn()
             if result:
                 return result
-        except (OSError,ValueError,subprocess.CalledProcessError):
-            pass
+        except (OSError,ValueError,subprocess.CalledProcessError) as exc:
+            last_error = exc
         if time.monotonic()>=deadline:
-            raise RuntimeError("Timed out waiting for a test service")
+            detail = getattr(last_error, "stderr", "") or str(last_error or "")
+            raise RuntimeError("Timed out waiting for a test service. " + detail[-1600:]) from last_error
         time.sleep(.25)
 
 
@@ -174,7 +179,9 @@ if __name__=="__main__":
         try:
             with contextlib.ExitStack() as stack:
                 exercise(root,stack)
-        except BaseException:
+        except BaseException as exc:
+            if isinstance(exc, subprocess.CalledProcessError) and exc.stderr:
+                print(exc.stderr[-2400:], file=sys.stderr)
             for path in root.glob("*.log"):
                 print(path.name,path.read_text()[-1800:],file=sys.stderr)
             raise

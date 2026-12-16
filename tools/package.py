@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
 ALLOWED={".py",".js",".mjs",".css",".html",".md",".service",".sh",".conf",".yml",".yaml"}
-TOP=("README.md","Dockerfile","compose.yaml",".gitignore",".dockerignore")
+TOP=("README.md","Dockerfile","compose.yaml","portman-truenas.yaml",".gitignore",".dockerignore")
 def build(output=None):
     output=output or ROOT/"dist"/"portman-unified-review.zip"
     output.parent.mkdir(exist_ok=True,parents=True)

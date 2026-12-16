@@ -4,6 +4,8 @@ Portman Unified connects a TrueNAS SCALE host and a Linux VPS. The NAS Core disc
 
 This is the **0.1.0 review build**. [Read the verification report](docs/verification.md) before evaluating it for deployment. The project has its own source tree, service names, state directories and firewall chains.
 
+For a registry-backed TrueNAS install, use the [TrueNAS YAML and first-run instructions](docs/truenas.md).
+
 ## Start the NAS Core in a Linux lab
 
 Use a Linux Docker host with Compose, kernel WireGuard support, IPv4 networking and the iptables backend used by the host. The target appliance is TrueNAS **SCALE**, including 25.04. TrueNAS CORE on FreeBSD is outside the implementation target. An isolated VM with Docker makes a suitable first installation.
@@ -102,4 +104,4 @@ sh tools/linux-review.sh
 python3 tools/package.py
 ```
 
-The Linux review runner builds a local test image and uses nested network namespaces, a synthetic WAN, two real WireGuard peers and real TCP/UDP sockets. It has no host networking or Docker socket mount. It requires a Linux engine that permits network and mount namespaces. The GitHub workflow runs the suite and builds both CPU architectures when manually dispatched. Selecting its publish option uploads the reviewed image to the successor repository's GHCR namespace.
+The Linux review runner builds a local test image and uses nested network namespaces, a synthetic WAN, two real WireGuard peers and real TCP/UDP sockets. It has no host networking or Docker socket mount. It requires a Linux engine that permits network and mount namespaces. Pushes to main test and publish amd64 and arm64 images to GHCR. A manual workflow can build without publishing. The publishing job verifies the registry manifest, pulls the amd64 image, and attaches a digest-pinned TrueNAS manifest.
