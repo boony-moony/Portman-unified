@@ -152,7 +152,7 @@ input[type=checkbox]{width:auto}
 .split{gap:0}
 }
 
-@media(max-width:780px){.shell{grid-template-columns:1fr}
+@media(max-width:780px){.shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
 header{position:static;padding:0 14px}
 nav{position:static;height:auto;display:flex;overflow:auto;border-right:0;border-bottom:1px solid var(--line);padding:7px 8px;gap:4px}
 nav::before{display:none}

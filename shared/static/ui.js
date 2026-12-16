@@ -45,6 +45,11 @@ function setNotice(t,error=false){
 }
 function nav(){
   $("nav").innerHTML=pages.map(p=>(role==="core"&&groups[p]?`<span class="nav-category">${groups[p]}</span>`:"")+`<button data-act="go" data-args="${safe(JSON.stringify({page:p}))}" class="${page()===p?"active":""}" ${page()===p?'aria-current="page"':""}>${safe(p)}</button>`).join("");
+  const bar=$("nav"), active=bar.querySelector(".active");
+  if(active && bar.scrollWidth>bar.clientWidth){
+    const box=active.getBoundingClientRect(), bounds=bar.getBoundingClientRect();
+    if(box.left<bounds.left || box.right>bounds.right) bar.scrollLeft+=box.left-bounds.left-(bar.clientWidth-box.width)/2;
+  }
 }
 function signIn(){
   sessionActive=false;csrf="";dnsRows=null;$("dialog").close();$("shell").classList.add("signed-out");
