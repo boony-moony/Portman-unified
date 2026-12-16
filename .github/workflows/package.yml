@@ -65,7 +65,13 @@ jobs:
           docker run --rm --network none --entrypoint python "$ref" -m shared.server --help
           python3 tools/truenas_yaml.py "$ref" > dist/portman-truenas.yaml
           docker compose -f dist/portman-truenas.yaml config --quiet
-          echo "Verified image: `$ref`" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Verified image: `%s`\n' "$ref" | tee -a "$GITHUB_STEP_SUMMARY"
+          anonymous_config="$(mktemp -d)"
+          if docker --config "$anonymous_config" manifest inspect "$ref" > /dev/null; then
+            echo "Anonymous GHCR pull access confirmed." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Anonymous GHCR pull access could not be confirmed." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'push' || inputs.publish
         with:
